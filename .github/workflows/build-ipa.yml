@@ -45,10 +45,10 @@ jobs:
 
       - name: Set Xcode
         run: |
-          cd /tmp/tg
-          XCODE_VERSION=$(cat versions.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["xcode"]);')
-          echo "Xcode $XCODE_VERSION"
-          sudo xcode-select -s /Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer
+          # macos-15 runner images ship Xcode up to 26.3 (versions.json wants 27.1,
+          # which is not yet on the runners). Pin to 26.3 and override the check.
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
 
       - name: Build IPA (unsigned, arm64)
         run: |
