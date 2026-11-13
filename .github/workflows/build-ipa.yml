@@ -12,9 +12,10 @@ jobs:
       - name: Checkout patch repo
         uses: actions/checkout@v4
 
-      - name: Clone Telegram-iOS upstream (shallow, no history)
+      - name: Clone Telegram-iOS upstream with submodules
         run: |
-          git clone --depth 1 https://github.com/TelegramMessenger/Telegram-iOS.git /tmp/tg
+          git clone --depth 1 --recurse-submodules --shallow-submodules -j8 \
+            https://github.com/TelegramMessenger/Telegram-iOS.git /tmp/tg
           cd /tmp/tg
           git apply "$GITHUB_WORKSPACE/patch/antagram.patch" || {
             echo "direct apply failed, trying 3-way";
