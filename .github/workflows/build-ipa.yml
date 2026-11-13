@@ -53,12 +53,11 @@ jobs:
       - name: Build IPA (unsigned, arm64)
         run: |
           cd /tmp/tg
-          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
             build \
             --configurationPath=build-system/antagram-configuration.json \
-            --codesigningInformationPath=build-system/fake-codesigning \
+            --xcodeManagedCodesigning \
             --configuration=release_arm64 \
             --buildNumber=1
 
