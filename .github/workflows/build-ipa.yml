@@ -1,0 +1,78 @@
+name: Antagram IPA Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout patch repo
+        uses: actions/checkout@v4
+
+      - name: Clone Telegram-iOS upstream (shallow, no history)
+        run: |
+          git clone --depth 1 https://github.com/TelegramMessenger/Telegram-iOS.git /tmp/tg
+          cd /tmp/tg
+          git apply "$GITHUB_WORKSPACE/patch/antagram.patch" || {
+            echo "direct apply failed, trying 3-way";
+            git apply --3way "$GITHUB_WORKSPACE/patch/antagram.patch";
+          }
+
+      - name: Write real config from Secrets (no secrets in repo)
+        run: |
+          cd /tmp/tg
+          python3 - "${{ secrets.ANTAGRAM_API_ID }}" "${{ secrets.ANTAGRAM_API_HASH }}" <<'PY'
+          import json, sys
+          api_id, api_hash = sys.argv[1], sys.argv[2]
+          cfg = {
+              "bundle_id": "com.antagram.app",
+              "api_id": api_id,
+              "api_hash": api_hash,
+              "team_id": "",
+              "is_internal_build": "true",
+              "is_appstore_build": "false",
+              "appstore_id": "0",
+              "app_specific_url_scheme": "antagram",
+              "premium_iap_product_id": "",
+              "enable_siri": False,
+              "enable_icloud": False,
+          }
+          open("build-system/antagram-configuration.json","w").write(json.dumps(cfg,indent=2))
+          PY
+
+      - name: Set Xcode
+        run: |
+          cd /tmp/tg
+          XCODE_VERSION=$(cat versions.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["xcode"]);')
+          echo "Xcode $XCODE_VERSION"
+          sudo xcode-select -s /Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer
+
+      - name: Build IPA (unsigned, arm64)
+        run: |
+          cd /tmp/tg
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
+          python3 -u build-system/Make/Make.py \
+            build \
+            --configurationPath=build-system/antagram-configuration.json \
+            --codesigningInformationPath=build-system/fake-codesigning \
+            --configuration=release_arm64 \
+            --buildNumber=1 \
+            --overrideXcodeVersion
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          for f in /tmp/tg/bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
+            cp "$f" artifacts/Antagram.ipa
+          done
+          ls -la artifacts/
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Antagram-ipa
+          path: artifacts/Antagram.ipa
+          if-no-files-found: error
