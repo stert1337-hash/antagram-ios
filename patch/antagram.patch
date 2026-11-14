@@ -92,7 +92,7 @@ index 00000000..9ac03148
 +          if-no-files-found: error
 \ No newline at end of file
 diff --git a/Telegram/BUILD b/Telegram/BUILD
-index 1ac8279b..46a84a0b 100644
+index 1ac8279b..034f6d30 100644
 --- a/Telegram/BUILD
 +++ b/Telegram/BUILD
 @@ -641,7 +641,7 @@ plist_fragment(
@@ -176,7 +176,7 @@ index 1ac8279b..46a84a0b 100644
          "//conditions:default": ":Telegram_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Telegram.mobileprovision",
      }),
      entitlements = ":TelegramEntitlements.entitlements",
-+    entitlements_validation_mode = "skip",
++    entitlements_validation = "skip",
      infoplists = [
          ":TelegramInfoPlist",
          ":BuildNumberInfoPlist",
