@@ -1,5 +1,5 @@
 diff --git a/tools/plisttool/plisttool.py b/tools/plisttool/plisttool.py
-index 2b7eecc..2895c92 100644
+index 2b7eecc..a12e19f 100644
 --- a/tools/plisttool/plisttool.py
 +++ b/tools/plisttool/plisttool.py
 @@ -1211,8 +1211,12 @@ class EntitlementsTask(PlistToolTask):
@@ -17,3 +17,31 @@ index 2b7eecc..2895c92 100644
  
      # There is a "Platform" key (contains an array), but looking at at some
      # profiles used by working watchOS targets, they still say "iOS", so it
+@@ -1240,9 +1244,10 @@ class EntitlementsTask(PlistToolTask):
+       key = 'TeamIdentifier'
+       from_profile = self._profile_metadata.get(key, [])
+       if src_team_id not in from_profile:
+-        self._report(
+-            ENTITLEMENTS_TEAM_ID_PROFILE_MISMATCH % (
+-                  self.target, src_team_id, key, from_profile))
++        # Antagram: unsigned build reuses a profile from another team. The final
++        # IPA is re-signed by the user, so a mismatch must not abort the build.
++        print('warning: team-identifier mismatch (unsigned build): %s vs %s'
++              % (src_team_id, from_profile))
+ 
+     profile_entitlements = self._profile_metadata.get('Entitlements')
+ 
+@@ -1253,9 +1258,10 @@ class EntitlementsTask(PlistToolTask):
+       if profile_app_id and not self._does_id_match(
+           src_app_id, profile_app_id, allowed_supports_wildcards=True,
+           id_supports_wildcards=True):
+-        self._report(
+-            ENTITLEMENTS_APP_ID_PROFILE_MISMATCH % (
+-                self.target, src_app_id, profile_app_id))
++        # Antagram: our bundle id differs from the bundled profile's app id on
++        # purpose (unsigned build, re-signed later). Warn, do not fail.
++        print('warning: application-identifier mismatch (unsigned build): %s vs %s'
++              % (src_app_id, profile_app_id))
+ 
+     for entitlement in _ENTITLEMENTS_TO_VALIDATE_WITH_PROFILE:
+       self._check_entitlement_matches_profile_value(
