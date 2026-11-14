@@ -59,6 +59,8 @@ jobs:
             build \
             --configurationPath=build-system/antagram-configuration.json \
             --xcodeManagedCodesigning \
+            --disableProvisioningProfiles \
+            --disableExtensions \
             --configuration=release_arm64 \
             --buildNumber=1
 
