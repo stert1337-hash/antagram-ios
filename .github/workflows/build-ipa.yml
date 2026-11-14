@@ -16,11 +16,13 @@ jobs:
         run: |
           git clone --depth 1 --recurse-submodules --shallow-submodules -j8 \
             https://github.com/TelegramMessenger/Telegram-iOS.git /tmp/tg
+
+      - name: Apply patches
+        run: |
           cd /tmp/tg
-          git apply "$GITHUB_WORKSPACE/patch/antagram.patch" || {
-            echo "direct apply failed, trying 3-way";
-            git apply --3way "$GITHUB_WORKSPACE/patch/antagram.patch";
-          }
+          git apply "$GITHUB_WORKSPACE/patch/antagram.patch" || git apply --3way "$GITHUB_WORKSPACE/patch/antagram.patch"
+          cd build-system/bazel-rules/rules_apple
+          git apply "$GITHUB_WORKSPACE/patch/submodule.patch" || git apply --3way "$GITHUB_WORKSPACE/patch/submodule.patch"
 
       - name: Write real config from Secrets (no secrets in repo)
         run: |

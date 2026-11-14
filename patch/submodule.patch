@@ -1,0 +1,19 @@
+diff --git a/tools/plisttool/plisttool.py b/tools/plisttool/plisttool.py
+index 2b7eecc..2895c92 100644
+--- a/tools/plisttool/plisttool.py
++++ b/tools/plisttool/plisttool.py
+@@ -1211,8 +1211,12 @@ class EntitlementsTask(PlistToolTask):
+     # integer), but just checking "ExpirationDate" seems better.
+     expire = self._profile_metadata.get('ExpirationDate')
+     if expire and expire < datetime.datetime.now():
+-      raise PlistToolError(ENTITLEMENTS_PROFILE_HAS_EXPIRED % (
+-          self.target, expire.isoformat()))
++      # Antagram: unsigned CI builds reuse the bundled (previously issued)
++      # profiles, which may be past their expiry. The resulting IPA carries no
++      # valid signature and is re-signed by the user after download, so a stale
++      # profile date must not abort the build. Warn instead of failing.
++      print("warning: provisioning profile ExpirationDate (%s) is in the past; "
++            "continuing because this is an unsigned build." % expire.isoformat())
+ 
+     # There is a "Platform" key (contains an array), but looking at at some
+     # profiles used by working watchOS targets, they still say "iOS", so it
