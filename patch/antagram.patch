@@ -1,101 +1,8 @@
-diff --git a/.github/workflows/antagram-build.yml b/.github/workflows/antagram-build.yml
-new file mode 100644
-index 00000000..9ac03148
---- /dev/null
-+++ b/.github/workflows/antagram-build.yml
-@@ -0,0 +1,86 @@
-+name: Antagram CI
-+
-+on:
-+  push:
-+    branches: [ master ]
-+  workflow_dispatch:
-+
-+env:
-+  # Secret-backed build inputs (set these in GitHub repo Settings > Secrets):
-+  #   ANTAGRAM_API_ID, ANTAGRAM_API_HASH, ANTAGRAM_TEAM_ID
-+  # Do NOT put your api_id/api_hash/team_id in the repository.
-+  ANTAGRAM_BUNDLE_ID: "com.antagram.app"
-+
-+jobs:
-+  build:
-+    runs-on: macos-15
-+
-+    steps:
-+      - uses: actions/checkout@v4
-+        with:
-+          submodules: 'recursive'
-+          fetch-depth: '0'
-+
-+      - name: Set Xcode version from versions.json
-+        run: |
-+          XCODE_VERSION=$(cat versions.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["xcode"]);')
-+          echo "Using Xcode $XCODE_VERSION"
-+          sudo xcode-select -s /Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer
-+          xcodebuild -version
-+
-+      - name: Write Antagram build configuration from secrets
-+        run: |
-+          mkdir -p build-input
-+          python3 - "${{ secrets.ANTAGRAM_API_ID }}" "${{ secrets.ANTAGRAM_API_HASH }}" "${{ secrets.ANTAGRAM_TEAM_ID }}" <<'PY'
-+          import json, sys
-+          api_id, api_hash, team_id = sys.argv[1], sys.argv[2], sys.argv[3]
-+          cfg = {
-+              "bundle_id": "com.antagram.app",
-+              "api_id": api_id,
-+              "api_hash": api_hash,
-+              "team_id": team_id,
-+              "is_internal_build": "true",
-+              "is_appstore_build": "false",
-+              "appstore_id": "0",
-+              "app_specific_url_scheme": "antagram",
-+              "premium_iap_product_id": "",
-+              "enable_siri": False,
-+              "enable_icloud": False,
-+          }
-+          # Write to gitignored build-input/, never to a tracked file, so
-+          # api_id/api_hash/team_id never enter the repository.
-+          with open("build-input/antagram-configuration.json", "w") as f:
-+              json.dump(cfg, f, indent=2)
-+          PY
-+
-+      - name: Build unsigned IPA (arm64)
-+        run: |
-+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
-+          python3 -u build-system/Make/Make.py \
-+            build \
-+            --configurationPath="build-input/antagram-configuration.json" \
-+            --codesigningInformationPath=build-system/fake-codesigning \
-+            --configuration=release_arm64 \
-+            --buildNumber=1 \
-+            --overrideXcodeVersion
-+
-+      - name: Collect IPA and dSYMs
-+        run: |
-+          set -x
-+          mkdir -p build/artifacts
-+          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
-+            cp "$f" build/artifacts/Antagram.ipa
-+          done
-+          mkdir -p build/DSYMs
-+          for f in bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/*.dSYM; do
-+            cp -R "$f" build/DSYMs/
-+          done
-+          zip -r "./build/artifacts/Antagram.DSYMs.zip" build/DSYMs 1>/dev/null || echo "no dSYMs found"
-+          ls -la build/artifacts/
-+
-+      - name: Upload IPA artifact
-+        uses: actions/upload-artifact@v4
-+        with:
-+          name: Antagram-ipa
-+          path: build/artifacts/Antagram.ipa
-+          if-no-files-found: error
-\ No newline at end of file
 diff --git a/Telegram/BUILD b/Telegram/BUILD
-index 1ac8279b..034f6d30 100644
+index fd73a6ae..e5071300 100644
 --- a/Telegram/BUILD
 +++ b/Telegram/BUILD
-@@ -641,7 +641,7 @@ plist_fragment(
+@@ -636,7 +636,7 @@ plist_fragment(
      template =
      """
      <key>CFBundleDisplayName</key>
@@ -104,7 +11,7 @@ index 1ac8279b..034f6d30 100644
      """
  )
  
-@@ -1040,7 +1040,7 @@ plist_fragment(
+@@ -975,7 +975,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.Share</string>
      <key>CFBundleName</key>
@@ -113,7 +20,7 @@ index 1ac8279b..034f6d30 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1145,7 +1145,7 @@ plist_fragment(
+@@ -1068,7 +1068,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.NotificationContent</string>
      <key>CFBundleName</key>
@@ -122,7 +29,7 @@ index 1ac8279b..034f6d30 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1253,7 +1253,7 @@ plist_fragment(
+@@ -1176,7 +1176,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.Widget</string>
      <key>CFBundleName</key>
@@ -131,7 +38,7 @@ index 1ac8279b..034f6d30 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1370,7 +1370,7 @@ plist_fragment(
+@@ -1294,7 +1294,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.SiriIntents</string>
      <key>CFBundleName</key>
@@ -140,7 +47,7 @@ index 1ac8279b..034f6d30 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1533,7 +1533,7 @@ plist_fragment(
+@@ -1458,7 +1458,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.BroadcastUpload</string>
      <key>CFBundleName</key>
@@ -149,7 +56,7 @@ index 1ac8279b..034f6d30 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1627,7 +1627,7 @@ plist_fragment(
+@@ -1552,7 +1552,7 @@ plist_fragment(
      <key>CFBundleIdentifier</key>
      <string>{telegram_bundle_id}.NotificationService</string>
      <key>CFBundleName</key>
@@ -158,7 +65,7 @@ index 1ac8279b..034f6d30 100644
      <key>CFBundlePackageType</key>
      <string>XPC!</string>
      <key>NSExtension</key>
-@@ -1696,11 +1696,11 @@ plist_fragment(
+@@ -1621,11 +1621,11 @@ plist_fragment(
      <key>CFBundleDevelopmentRegion</key>
      <string>en</string>
      <key>CFBundleDisplayName</key>
@@ -172,7 +79,7 @@ index 1ac8279b..034f6d30 100644
      <key>CFBundlePackageType</key>
      <string>APPL</string>
      <key>CFBundleSignature</key>
-@@ -1915,6 +1915,7 @@ ios_application(
+@@ -1840,6 +1840,7 @@ ios_application(
          "//conditions:default": ":Telegram_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Telegram.mobileprovision",
      }),
      entitlements = ":TelegramEntitlements.entitlements",
@@ -237,32 +144,29 @@ index b1143f63..e5b03c4b 100644
              }
            ],
 diff --git a/build-system/Make/BuildConfiguration.py b/build-system/Make/BuildConfiguration.py
-index d7354475..9891760e 100644
+index 8f8e2286..043cc6d7 100644
 --- a/build-system/Make/BuildConfiguration.py
 +++ b/build-system/Make/BuildConfiguration.py
-@@ -178,6 +178,17 @@ def copy_profiles_from_directory(source_path, destination_path, team_id, bundle_
+@@ -183,6 +183,14 @@ def copy_profiles_from_directory(source_path, destination_path, team_id, bundle_
              profile_dict = plistlib.loads(profile_data)
              profile_name = profile_dict['Entitlements']['application-identifier']
  
 +            if not team_id:
-+                # Unsigned / CI build with no Apple team: bundled profiles were
-+                # issued for another team, so the bundle-id prefix check below can
-+                # never match. Copy every profile by its own base name instead so
-+                # the Bazel provisioning targets resolve. rules_apple does not
++                # Unsigned CI build: copy every profile by its own file name so
++                # Bazel provisioning targets resolve. rules_apple does not
 +                # validate the profile's app id; the IPA is re-signed afterwards.
 +                base = file_name[:-len('.mobileprovision')]
-+                if base + '.mobileprovision' == file_name:
-+                    shutil.copyfile(file_path, destination_path + '/' + base + '.mobileprovision')
++                shutil.copyfile(file_path, destination_path + '/' + base + '.mobileprovision')
 +                continue
 +
              if profile_name.startswith(team_id + '.' + bundle_id):
                  profile_base_name = profile_name[len(team_id + '.' + bundle_id):]
                  if profile_base_name in profile_name_mapping:
 diff --git a/build-system/Make/Make.py b/build-system/Make/Make.py
-index 08b05aef..cbd841d7 100644
+index 4191bd6f..0fdd3c2e 100644
 --- a/build-system/Make/Make.py
 +++ b/build-system/Make/Make.py
-@@ -48,6 +48,7 @@ class BazelCommandLine:
+@@ -46,6 +46,7 @@ class BazelCommandLine:
          self.show_actions = False
          self.enable_sandbox = False
          self.disable_provisioning_profiles = False
@@ -270,7 +174,7 @@ index 08b05aef..cbd841d7 100644
          self.profile_swift = False
          self.embed_watch_app = False
          self.watch_api_id = None
-@@ -304,6 +305,9 @@ class BazelCommandLine:
+@@ -302,6 +303,9 @@ class BazelCommandLine:
          if self.disable_provisioning_profiles:
              combined_arguments += ['--//Telegram:disableProvisioningProfiles']
  
@@ -280,16 +184,23 @@ index 08b05aef..cbd841d7 100644
          combined_arguments += self.common_args
          combined_arguments += self.common_build_args
          combined_arguments += self.get_define_arguments()
-@@ -484,8 +488,15 @@ def resolve_configuration(base_path, bazel_command_line: BazelCommandLine, argum
+@@ -410,6 +414,9 @@ class BazelCommandLine:
+         if self.disable_provisioning_profiles:
+             combined_arguments += ['--//Telegram:disableProvisioningProfiles']
+ 
++        if self.disable_extensions:
++            combined_arguments += ['--//Telegram:disableExtensions']
++
+         combined_arguments += self.common_args
+         combined_arguments += self.common_build_args
+         combined_arguments += self.get_define_arguments()
+@@ -521,8 +528,12 @@ def resolve_configuration(base_path, bazel_command_line: BazelCommandLine, argum
          additional_codesigning_output_path=additional_codesigning_output_path
      )
      if codesigning_data.aps_environment is None:
 -        print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
 -        sys.exit(1)
 +        if getattr(arguments, 'disableProvisioningProfiles', False) or not build_configuration.team_id:
-+            # Unsigned / profile-less build, or a config with no Apple team id:
-+            # there is no profile to derive aps-environment from. Proceed with an
-+            # empty value; the app builds unsigned and can be re-signed later.
 +            codesigning_data.aps_environment = ''
 +            print('TelegramBuild: no aps-environment (unsigned build)')
 +        else:
@@ -298,30 +209,22 @@ index 08b05aef..cbd841d7 100644
  
      if bazel_command_line is not None:
          build_configuration.write_to_variables_file(bazel_path=bazel_command_line.bazel, use_xcode_managed_codesigning=codesigning_data.use_xcode_managed_codesigning, aps_environment=codesigning_data.aps_environment, path=configuration_repository_path + '/variables.bzl')
-@@ -654,8 +665,19 @@ def build(bazel, arguments):
-     bazel_command_line.set_enable_sandbox(arguments.sandbox)
-     bazel_command_line.set_profile_swift(arguments.profileSwift)
+@@ -690,6 +701,11 @@ def build(bazel, arguments):
+ 
+     bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)
  
 +    if getattr(arguments, 'disableProvisioningProfiles', False):
 +        bazel_command_line.disable_provisioning_profiles = True
-+
-     bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)
- 
-+    # Extensions need per-extension provisioning profiles. When building with
-+    # Xcode-managed signing (no local profiles), explicitly asked, or when the
-+    # config has no Apple team id (unsigned CI build), drop them so the build
-+    # does not demand Share/Widget/Notification profiles that don't exist for
-+    # our bundle id.
-+    if getattr(arguments, 'xcodeManagedCodesigning', False) or getattr(arguments, 'disableExtensions', False) or not build_configuration.team_id:
++    if getattr(arguments, 'xcodeManagedCodesigning', False) or getattr(arguments, 'disableExtensions', False):
 +        bazel_command_line.disable_extensions = True
 +
      bazel_command_line.invoke_build()
  
-     # App Store review rejects a non-public libicucore function, and nothing before it does (ICUImportCheck.py).
-@@ -1076,6 +1098,18 @@ if __name__ == '__main__':
-         default=False,
-         help='Continue build process after an error.',
+     if arguments.outputBuildArtifactsPath is not None:
+@@ -1027,6 +1043,18 @@ if __name__ == '__main__':
+         metavar='number'
      )
+     add_project_and_build_common_arguments(buildParser)
 +    buildParser.add_argument(
 +        '--disableProvisioningProfiles',
 +        action='store_true',
@@ -332,28 +235,8 @@ index 08b05aef..cbd841d7 100644
 +        '--disableExtensions',
 +        action='store_true',
 +        default=False,
-+        help='Do not build app extensions (needed for Xcode-managed / profile-less builds).',
++        help='Do not build app extensions (needed for profile-less builds).',
 +    )
      buildParser.add_argument(
-         '--showActions',
-         action='store_true',
-diff --git a/build-system/antagram-configuration.json b/build-system/antagram-configuration.json
-new file mode 100644
-index 00000000..3df9e51c
---- /dev/null
-+++ b/build-system/antagram-configuration.json
-@@ -0,0 +1,13 @@
-+{
-+	"bundle_id": "com.antagram.app",
-+	"api_id": "REPLACE_WITH_API_ID",
-+	"api_hash": "REPLACE_WITH_API_HASH",
-+	"team_id": "",
-+	"is_internal_build": "true",
-+	"is_appstore_build": "false",
-+	"appstore_id": "0",
-+	"app_specific_url_scheme": "antagram",
-+	"premium_iap_product_id": "",
-+	"enable_siri": false,
-+	"enable_icloud": false
-+}
-\ No newline at end of file
+         '--configuration',
+         choices=[

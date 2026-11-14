@@ -7,14 +7,14 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Checkout patch repo
         uses: actions/checkout@v4
 
       - name: Clone Telegram-iOS upstream with submodules
         run: |
-          git clone --depth 1 --recurse-submodules --shallow-submodules -j8 \
+          git clone --depth 1 --branch release-13.0.0 --recurse-submodules --shallow-submodules -j8 \
             https://github.com/TelegramMessenger/Telegram-iOS.git /tmp/tg
 
       - name: Apply patches
@@ -48,7 +48,7 @@ jobs:
 
       - name: Set Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
           xcodebuild -version
 
       - name: Build IPA (unsigned, arm64)
