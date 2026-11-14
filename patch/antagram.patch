@@ -92,7 +92,7 @@ index 00000000..9ac03148
 +          if-no-files-found: error
 \ No newline at end of file
 diff --git a/Telegram/BUILD b/Telegram/BUILD
-index 1ac8279b..34deaab6 100644
+index 1ac8279b..46a84a0b 100644
 --- a/Telegram/BUILD
 +++ b/Telegram/BUILD
 @@ -641,7 +641,7 @@ plist_fragment(
@@ -172,6 +172,14 @@ index 1ac8279b..34deaab6 100644
      <key>CFBundlePackageType</key>
      <string>APPL</string>
      <key>CFBundleSignature</key>
+@@ -1915,6 +1915,7 @@ ios_application(
+         "//conditions:default": ":Telegram_xcode_profile" if telegram_use_xcode_managed_codesigning else "@build_configuration//provisioning:Telegram.mobileprovision",
+     }),
+     entitlements = ":TelegramEntitlements.entitlements",
++    entitlements_validation_mode = "skip",
+     infoplists = [
+         ":TelegramInfoPlist",
+         ":BuildNumberInfoPlist",
 diff --git a/Telegram/Telegram-iOS/Telegram.icon/Assets/Plane.svg b/Telegram/Telegram-iOS/Telegram.icon/Assets/Plane.svg
 index e475bcfd..fe54512d 100644
 --- a/Telegram/Telegram-iOS/Telegram.icon/Assets/Plane.svg
