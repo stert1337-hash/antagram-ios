@@ -68,10 +68,8 @@ jobs:
       - name: Collect artifacts
         run: |
           mkdir -p artifacts
-          for f in /tmp/tg/bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
-            cp "$f" artifacts/Antagram.ipa
-          done
-          ls -la artifacts/ || true
+          cp /tmp/tg/bazel-bin/Telegram/Telegram.ipa artifacts/Antagram.ipa
+          ls -la artifacts/
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
