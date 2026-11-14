@@ -46,20 +46,29 @@ jobs:
 
       - name: Set Xcode
         run: |
-          # macos-15 runner images ship Xcode up to 26.3 (versions.json wants 27.1,
-          # which is not yet on the runners). Pin to 26.3 and override the check.
           sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
+
+      - name: Generate self-signed provisioning profiles for our bundle
+        run: |
+          cd /tmp/tg
+          mkdir -p build-input/verification-profiles
+          python3 -u build-system/Make/Make.py \
+            --overrideXcodeVersion \
+            generate-verification-profiles \
+            --configurationPath=build-system/antagram-configuration.json \
+            --xcodeManagedCodesigning \
+            --destination=build-input/verification-profiles
 
       - name: Build IPA (unsigned, arm64)
         run: |
           cd /tmp/tg
+          python3 build-system/Make/ImportCertificates.py --path build-system/fake-codesigning/certs
           python3 -u build-system/Make/Make.py \
             --overrideXcodeVersion \
             build \
             --configurationPath=build-system/antagram-configuration.json \
-            --xcodeManagedCodesigning \
-            --disableProvisioningProfiles \
+            --codesigningInformationPath=build-input/verification-profiles \
             --disableExtensions \
             --configuration=release_arm64 \
             --buildNumber=1
@@ -70,7 +79,7 @@ jobs:
           for f in /tmp/tg/bazel-out/applebin_ios-ios_arm*-opt-ST-*/bin/Telegram/Telegram.ipa; do
             cp "$f" artifacts/Antagram.ipa
           done
-          ls -la artifacts/
+          ls -la artifacts/ || true
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
