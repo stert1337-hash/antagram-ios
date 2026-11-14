@@ -49,17 +49,6 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
 
-      - name: Generate self-signed provisioning profiles for our bundle
-        run: |
-          cd /tmp/tg
-          mkdir -p build-input/verification-profiles
-          python3 -u build-system/Make/Make.py \
-            --overrideXcodeVersion \
-            generate-verification-profiles \
-            --configurationPath=build-system/antagram-configuration.json \
-            --xcodeManagedCodesigning \
-            --destination=build-input/verification-profiles
-
       - name: Build IPA (unsigned, arm64)
         run: |
           cd /tmp/tg
@@ -68,7 +57,7 @@ jobs:
             --overrideXcodeVersion \
             build \
             --configurationPath=build-system/antagram-configuration.json \
-            --codesigningInformationPath=build-input/verification-profiles \
+            --codesigningInformationPath=build-system/fake-codesigning \
             --disableExtensions \
             --configuration=release_arm64 \
             --buildNumber=1

@@ -229,7 +229,7 @@ index b1143f63..e5b03c4b 100644
              }
            ],
 diff --git a/build-system/Make/Make.py b/build-system/Make/Make.py
-index 08b05aef..0f9e7f2a 100644
+index 08b05aef..cbd841d7 100644
 --- a/build-system/Make/Make.py
 +++ b/build-system/Make/Make.py
 @@ -48,6 +48,7 @@ class BazelCommandLine:
@@ -250,24 +250,25 @@ index 08b05aef..0f9e7f2a 100644
          combined_arguments += self.common_args
          combined_arguments += self.common_build_args
          combined_arguments += self.get_define_arguments()
-@@ -484,8 +488,14 @@ def resolve_configuration(base_path, bazel_command_line: BazelCommandLine, argum
+@@ -484,8 +488,15 @@ def resolve_configuration(base_path, bazel_command_line: BazelCommandLine, argum
          additional_codesigning_output_path=additional_codesigning_output_path
      )
      if codesigning_data.aps_environment is None:
 -        print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
 -        sys.exit(1)
-+        if getattr(arguments, 'disableProvisioningProfiles', False):
-+            # Unsigned / profile-less build: no provisioning profile means no
-+            # aps-environment to derive. Proceed; bazel will build without a
-+            # profile (provisioning_profile = None in ios_application).
++        if getattr(arguments, 'disableProvisioningProfiles', False) or not build_configuration.team_id:
++            # Unsigned / profile-less build, or a config with no Apple team id:
++            # there is no profile to derive aps-environment from. Proceed with an
++            # empty value; the app builds unsigned and can be re-signed later.
 +            codesigning_data.aps_environment = ''
++            print('TelegramBuild: no aps-environment (unsigned build)')
 +        else:
 +            print('Could not find a valid aps-environment entitlement in the provided provisioning profiles')
 +            sys.exit(1)
  
      if bazel_command_line is not None:
          build_configuration.write_to_variables_file(bazel_path=bazel_command_line.bazel, use_xcode_managed_codesigning=codesigning_data.use_xcode_managed_codesigning, aps_environment=codesigning_data.aps_environment, path=configuration_repository_path + '/variables.bzl')
-@@ -654,8 +664,17 @@ def build(bazel, arguments):
+@@ -654,8 +665,19 @@ def build(bazel, arguments):
      bazel_command_line.set_enable_sandbox(arguments.sandbox)
      bazel_command_line.set_profile_swift(arguments.profileSwift)
  
@@ -277,15 +278,17 @@ index 08b05aef..0f9e7f2a 100644
      bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)
  
 +    # Extensions need per-extension provisioning profiles. When building with
-+    # Xcode-managed signing (no local profiles) or when explicitly asked, drop
-+    # them so the build does not demand Share/Widget/Notification profiles.
-+    if getattr(arguments, 'xcodeManagedCodesigning', False) or getattr(arguments, 'disableExtensions', False):
++    # Xcode-managed signing (no local profiles), explicitly asked, or when the
++    # config has no Apple team id (unsigned CI build), drop them so the build
++    # does not demand Share/Widget/Notification profiles that don't exist for
++    # our bundle id.
++    if getattr(arguments, 'xcodeManagedCodesigning', False) or getattr(arguments, 'disableExtensions', False) or not build_configuration.team_id:
 +        bazel_command_line.disable_extensions = True
 +
      bazel_command_line.invoke_build()
  
      # App Store review rejects a non-public libicucore function, and nothing before it does (ICUImportCheck.py).
-@@ -1076,6 +1095,18 @@ if __name__ == '__main__':
+@@ -1076,6 +1098,18 @@ if __name__ == '__main__':
          default=False,
          help='Continue build process after an error.',
      )
