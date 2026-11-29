@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024px" height="1024px" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>Antagram Mark</title>
+    <g id="Antagram" stroke="none" fill="none" fill-rule="nonzero">
+        <!-- Abdomen (large lower segment) -->
+        <ellipse cx="512" cy="672" rx="150" ry="184" fill="#FFFFFF"/>
+        <!-- Thorax (middle segment) -->
+        <ellipse cx="512" cy="428" rx="74" ry="96" fill="#FFFFFF"/>
+        <!-- Head (upper segment) -->
+        <circle cx="512" cy="290" r="82" fill="#FFFFFF"/>
+        <!-- Antennae -->
+        <path d="M452 222 C420 168 372 136 322 122" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" fill="none"/>
+        <path d="M572 222 C604 168 652 136 702 122" stroke="#FFFFFF" stroke-width="34" stroke-linecap="round" fill="none"/>
+        <circle cx="316" cy="120" r="20" fill="#FFFFFF"/>
+        <circle cx="708" cy="120" r="20" fill="#FFFFFF"/>
+        <!-- Legs (three pairs) -->
+        <path d="M452 386 C376 372 312 388 258 442" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" fill="none"/>
+        <path d="M572 386 C648 372 712 388 766 442" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" fill="none"/>
+        <path d="M452 428 C372 430 300 452 244 512" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" fill="none"/>
+        <path d="M572 428 C652 430 724 452 780 512" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" fill="none"/>
+        <path d="M452 470 C376 486 316 514 266 570" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" fill="none"/>
+        <path d="M572 470 C648 486 708 514 758 570" stroke="#FFFFFF" stroke-width="30" stroke-linecap="round" fill="none"/>
+    </g>
+</svg>

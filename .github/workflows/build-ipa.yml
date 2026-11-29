@@ -1,39 +1,52 @@
 name: Antagram IPA Build
 
+# Клиент Antagram = teamgram-ios (форк Telegram-iOS для своего сервера) + наш бренд.
+# Запуск: Actions -> Antagram IPA Build -> Run workflow (указать адрес сервера).
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
+    inputs:
+      server_host:
+        description: "IP-адрес сервера Antagram (TCP)"
+        required: true
+      server_port:
+        description: "TCP-порт сервера Antagram"
+        required: true
+        default: "10443"
 
 jobs:
   build:
     runs-on: macos-26
+    timeout-minutes: 330
+    env:
+      SERVER_HOST: ${{ inputs.server_host }}
+      SERVER_PORT: ${{ inputs.server_port }}
     steps:
       - name: Checkout patch repo
         uses: actions/checkout@v4
 
-      - name: Clone Telegram-iOS upstream with submodules
+      - name: Clone teamgram-ios (Telegram-iOS для своего сервера)
         run: |
-          git clone --depth 1 --branch release-13.0.0 --recurse-submodules --shallow-submodules -j8 \
-            https://github.com/TelegramMessenger/Telegram-iOS.git /tmp/tg
+          git clone --depth 1 --branch teamgram2 --recurse-submodules --shallow-submodules -j8 \
+            https://github.com/teamgram/teamgram-ios.git /tmp/tg
+          cat /tmp/tg/versions.json
 
-      - name: Apply patches
+      - name: Antagram patch (сервер, название, иконка, сборка без подписи)
+        run: python3 patch/antagram_patch.py /tmp/tg "$SERVER_HOST" "$SERVER_PORT"
+
+      - name: rules_apple patch (если подходит)
+        run: |
+          cd /tmp/tg/build-system/bazel-rules/rules_apple
+          git apply "$GITHUB_WORKSPACE/patch/submodule.patch" || git apply --3way "$GITHUB_WORKSPACE/patch/submodule.patch" || echo "submodule.patch skipped"
+
+      - name: Build configuration
         run: |
           cd /tmp/tg
-          git apply "$GITHUB_WORKSPACE/patch/antagram.patch" || git apply --3way "$GITHUB_WORKSPACE/patch/antagram.patch"
-          cd build-system/bazel-rules/rules_apple
-          git apply "$GITHUB_WORKSPACE/patch/submodule.patch" || git apply --3way "$GITHUB_WORKSPACE/patch/submodule.patch"
-
-      - name: Write real config from Secrets (no secrets in repo)
-        run: |
-          cd /tmp/tg
-          python3 - "${{ secrets.ANTAGRAM_API_ID }}" "${{ secrets.ANTAGRAM_API_HASH }}" <<'PY'
-          import json, sys
-          api_id, api_hash = sys.argv[1], sys.argv[2]
+          python3 - <<'PY'
+          import json
           cfg = {
               "bundle_id": "com.antagram.app",
-              "api_id": api_id,
-              "api_hash": api_hash,
+              "api_id": "10000",
+              "api_hash": "a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5",
               "team_id": "",
               "is_internal_build": "true",
               "is_appstore_build": "false",
@@ -44,12 +57,17 @@ jobs:
               "enable_siri": False,
               "enable_icloud": False,
           }
-          open("build-system/antagram-configuration.json","w").write(json.dumps(cfg,indent=2))
+          open("build-system/antagram-configuration.json", "w").write(json.dumps(cfg, indent=2))
           PY
 
-      - name: Set Xcode
+      - name: Select Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          WANT=$(python3 -c "import json;print(json.load(open('/tmp/tg/versions.json'))['xcode'])")
+          ls -d /Applications/Xcode_* || true
+          X="/Applications/Xcode_${WANT}.app"
+          if [ ! -d "$X" ]; then X=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1); fi
+          echo "Using $X (wanted $WANT)"
+          sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
 
       - name: Build IPA (unsigned, arm64)
@@ -63,7 +81,7 @@ jobs:
             --codesigningInformationPath=build-system/fake-codesigning \
             --disableExtensions \
             --configuration=release_arm64 \
-            --buildNumber=1
+            --buildNumber=${{ github.run_number }}
 
       - name: Collect artifacts
         run: |

@@ -1,22 +1,16 @@
-# Antagram iOS — build patch repo
+# Antagram iOS — сборка IPA
 
-This repository does NOT contain the 1.1 GB Telegram-iOS source (pushing it
-directly fails on shallow-object mismatch). Instead it holds:
+Клиент Antagram собирается из [teamgram-ios](https://github.com/teamgram/teamgram-ios)
+(форк Telegram-iOS, который умеет подключаться к своему серверу Teamgram) с нашими правками:
 
-- `patch/antagram.patch` — the Antagram rebrand changes (name, icon, bundle id)
-- `.github/workflows/build-ipa.yml` — clones Telegram-iOS upstream on the macOS
-  runner, applies the patch, injects api keys from GitHub Secrets, and builds
-  the IPA.
+- `patch/antagram_patch.py` — адрес нашего сервера, название Antagram, иконка, сборка без подписи;
+- `patch/icon/Plane.svg` — значок (белый муравей, оранжевый фон);
+- `.github/workflows/build-ipa.yml` — сборка на macOS-раннере GitHub.
 
-## Required GitHub Secrets
+## Запуск
 
-| Name | Value |
-|---|---|
-| `ANTAGRAM_API_ID` | your api_id from my.telegram.org |
-| `ANTAGRAM_API_HASH` | your api_hash (32 hex chars) |
+Actions → **Antagram IPA Build** → Run workflow → указать IP и порт сервера.
+Готовый `Antagram.ipa` — в артефакте `Antagram-ipa`. IPA без подписи: ставится через
+AltStore / Sideloadly / TrollStore (они подписывают своим Apple ID).
 
-Never commit these to the repo.
-
-## Run
-
-Actions → **Antagram IPA Build** → Run workflow. Download `Antagram-ipa` artifact.
+Telegram-iOS распространяется по лицензии GPL v2: если раздаёте IPA другим людям, по лицензии им нужно дать доступ и к исходникам правок.
