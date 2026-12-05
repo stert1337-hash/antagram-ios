@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Antagram: переделка teamgram-ios под наш сервер и наш бренд.
 Запуск: python3 antagram_patch.py <путь к исходникам> <адрес сервера> <порт>"""
-import json, os, re, sys, glob
+import json, os, re, sys, glob, shutil
 
 src, host, port = sys.argv[1], sys.argv[2], sys.argv[3]
 here = os.path.dirname(os.path.abspath(__file__))
@@ -56,6 +56,25 @@ if os.path.isdir(icon_dir):
         s = re.sub(r'"automatic-gradient" : "srgb:[0-9.,]+"', '"automatic-gradient" : "srgb:0.93725,0.61176,0.16863,1.00000"', s, count=1)
         return s
     edit(icon_dir + '/icon.json', colors, must=False)
+# 4b. Значки на выбор (Оформление -> Иконка приложения): стили Telegram с нашим муравьём.
+#     Готовые PNG лежат в icon/alticons/<Имя>.alticon/ (те же имена и размеры, что в приложении).
+alt_src = os.path.join(here, 'icon', 'alticons')
+if os.path.isdir(alt_src):
+    n_alt = 0
+    for folder in sorted(os.listdir(alt_src)):
+        dst = os.path.join('Telegram/Telegram-iOS', folder)
+        if not os.path.isdir(dst):
+            print('alticon: нет папки', dst); continue
+        for f in sorted(os.listdir(os.path.join(alt_src, folder))):
+            if f.lower().endswith('.png'):
+                shutil.copyfile(os.path.join(alt_src, folder, f), os.path.join(dst, f)); n_alt += 1
+    print('alticons copied:', n_alt)
+# «Основная» в списке значков = наш основной значок (оранжевый): выбрать её — вернуть значок по умолчанию
+def app_delegate(s):
+    return s.replace('PresentationAppIcon(name: "BlueIcon", imageName: "BlueIcon", isDefault: buildConfig.isAppStoreBuild)',
+                     'PresentationAppIcon(name: "BlueIcon", imageName: "BlueIcon", isDefault: true)')
+edit('submodules/TelegramUI/Sources/AppDelegate.swift', app_delegate, must=False)
+
 # 5. Сборка без подписи (как в рабочем пайплайне 13.0): Make.py и BuildConfiguration.py
 def make_py(s):
     nl = '\r\n' if '\r\n' in s else '\n'
